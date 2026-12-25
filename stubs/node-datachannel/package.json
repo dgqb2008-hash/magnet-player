@@ -1,0 +1,10 @@
+{
+  "name": "node-datachannel",
+  "version": "0.32.3",
+  "description": "Local no-op stub: this app uses standard BitTorrent TCP/UDP only, not WebRTC",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  }
+}

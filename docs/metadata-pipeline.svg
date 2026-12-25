@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" width="100%" role="img" aria-labelledby="meta-title meta-desc">
+  <title id="meta-title">种子元数据获取四级回退链路</title>
+  <desc id="meta-desc">加载磁力链接后依次尝试本地缓存、本机 BT 客户端缓存、种子缓存站，全部未命中才回退到 BT DHT 与 Tracker 元数据交换；任意一级命中即写回本地缓存。</desc>
+
+  <defs>
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      .h1 { font: 500 19px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; fill: #1f2329; }
+      .h2 { font: 500 13px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; fill: #1f2329; }
+      .bt { font: 500 12.5px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; fill: #1f2329; }
+      .bs { font: 400 11px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; fill: #64748b; }
+      .lb { font: 400 10px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; fill: #6b7280; }
+      .mn { font: 400 10px "Consolas", "Courier New", monospace; fill: #64748b; }
+      .pn { font: 400 14px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; fill: #6b7280; }
+      .nb { font: 500 11px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; fill: #ffffff; }
+    </style>
+  </defs>
+
+  <rect width="960" height="460" fill="#f6f7f9"/>
+
+  <text class="h1" x="40" y="30">种子元数据获取链路 · 四级回退</text>
+  <text class="pn" x="40" y="52">先走零网络路径，再回落到 P2P 元数据交换</text>
+
+  <rect x="40" y="72" width="880" height="40" rx="8" fill="#ffffff" stroke="#e5e7eb" stroke-width="0.5"/>
+  <text class="bt" x="56" y="92" dominant-baseline="central">POST /api/add {"magnet"}</text>
+  <text class="bs" x="248" y="92" dominant-baseline="central">→ 解析 infoHash（支持 40 位 hex 与 32 位 base32）</text>
+
+  <line x1="135" y1="112" x2="135" y2="146" stroke="#94a3b8" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+
+  <g>
+    <rect x="40" y="150" width="190" height="120" rx="10" fill="#eff6ff" stroke="#bfdbfe" stroke-width="0.5"/>
+    <circle cx="62" cy="176" r="12" fill="#2563eb"/>
+    <text class="nb" x="62" y="176" text-anchor="middle" dominant-baseline="central">1</text>
+    <text class="bt" x="82" y="176" dominant-baseline="central">本地缓存</text>
+    <text class="mn" x="54" y="208">data/torrents/*.torrent</text>
+    <text class="bs" x="54" y="230">上次成功过的种子</text>
+    <text class="bs" x="54" y="252">零网络，秒开</text>
+  </g>
+
+  <g>
+    <rect x="270" y="150" width="190" height="120" rx="10" fill="#eff6ff" stroke="#bfdbfe" stroke-width="0.5"/>
+    <circle cx="292" cy="176" r="12" fill="#2563eb"/>
+    <text class="nb" x="292" y="176" text-anchor="middle" dominant-baseline="central">2</text>
+    <text class="bt" x="312" y="176" dominant-baseline="central">BT 客户端缓存</text>
+    <text class="mn" x="284" y="208">BT_backup 目录</text>
+    <text class="bs" x="284" y="230">qBittorrent / uTorrent</text>
+    <text class="bs" x="284" y="252">零网络，秒开</text>
+  </g>
+
+  <g>
+    <rect x="500" y="150" width="190" height="120" rx="10" fill="#eff6ff" stroke="#bfdbfe" stroke-width="0.5"/>
+    <circle cx="522" cy="176" r="12" fill="#2563eb"/>
+    <text class="nb" x="522" y="176" text-anchor="middle" dominant-baseline="central">3</text>
+    <text class="bt" x="542" y="176" dominant-baseline="central">种子缓存站</text>
+    <text class="mn" x="514" y="208">itorrents / btcache</text>
+    <text class="bs" x="514" y="230">三站并发拉取</text>
+    <text class="bs" x="514" y="252">10 秒总超时</text>
+  </g>
+
+  <g>
+    <rect x="730" y="150" width="190" height="120" rx="10" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="0.5"/>
+    <circle cx="752" cy="176" r="12" fill="#059669"/>
+    <text class="nb" x="752" y="176" text-anchor="middle" dominant-baseline="central">4</text>
+    <text class="bt" x="772" y="176" dominant-baseline="central">DHT / Tracker</text>
+    <text class="mn" x="744" y="208">P2P 元数据交换</text>
+    <text class="bs" x="744" y="230">仅在前三级全未命中时</text>
+    <text class="bs" x="744" y="252">90 秒超时，兜底</text>
+  </g>
+
+  <line x1="230" y1="210" x2="266" y2="210" stroke="#94a3b8" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+  <text class="lb" x="248" y="228" text-anchor="middle">未命中</text>
+
+  <line x1="460" y1="210" x2="496" y2="210" stroke="#94a3b8" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+  <text class="lb" x="478" y="228" text-anchor="middle">未命中</text>
+
+  <line x1="690" y1="210" x2="726" y2="210" stroke="#94a3b8" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+  <text class="lb" x="708" y="228" text-anchor="middle">未命中</text>
+
+  <path d="M825 270 L825 300 L135 300 L135 276" stroke="#34d399" stroke-width="1.2" stroke-dasharray="4 3" fill="none" marker-end="url(#arrowhead)"/>
+  <rect x="330" y="288" width="300" height="16" fill="#f6f7f9"/>
+  <text class="lb" x="480" y="295" text-anchor="middle" dominant-baseline="central">命中即写回本地缓存，下次同一链接零网络秒开</text>
+
+  <g>
+    <rect x="40" y="320" width="880" height="120" rx="12" fill="#ffffff" stroke="#e5e7eb" stroke-width="0.5"/>
+    <text class="h2" x="56" y="344">设计要点</text>
+    <text class="bs" x="56" y="370">• 每级命中后都校验 infoHash，防止种子缓存站返回被污染或张冠李戴的种子文件</text>
+    <text class="bs" x="56" y="392">• 三级全未命中才回落到 P2P 元数据交换，冷门种子可能因无人做种而失败（90 秒超时）</text>
+    <text class="bs" x="56" y="414">• 加载同一 infoHash 前会先移除残留任务，避免 WebTorrent 报 duplicate</text>
+  </g>
+</svg>

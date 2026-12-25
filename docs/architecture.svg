@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" width="100%" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">磁力网页播放器系统架构</title>
+  <desc id="arch-desc">浏览器通过 HTTP 与本机 Node 服务通信，服务内置 WebTorrent 引擎经由 Tracker、DHT 与 Peer 完成磁力数据传输，底部为数据落盘、WinForms 启动器与 PotPlayer 外部播放器。</desc>
+
+  <defs>
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      .h1 { font: 500 19px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; fill: #1f2329; }
+      .h2 { font: 500 13px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; fill: #1f2329; }
+      .bt { font: 500 12.5px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; fill: #1f2329; }
+      .bs { font: 400 11px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; fill: #64748b; }
+      .lb { font: 400 10.5px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; fill: #6b7280; }
+      .mn { font: 400 10px "Consolas", "Courier New", monospace; fill: #64748b; }
+      .pn { font: 400 14px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; fill: #6b7280; }
+    </style>
+  </defs>
+
+  <rect width="1000" height="640" fill="#f6f7f9"/>
+
+  <text class="h1" x="40" y="34">磁力网页播放器 · 系统架构</text>
+  <text class="pn" x="40" y="58">本机运行 · 边下边播 · HTTP Range 分片流式读取 · 单文件 EXE 交付</text>
+
+  <g>
+    <rect x="40" y="90" width="180" height="330" rx="14" fill="#ffffff" stroke="#e5e7eb" stroke-width="0.5"/>
+    <text class="h2" x="56" y="116">用户 / 浏览器</text>
+
+    <rect x="56" y="134" width="148" height="46" rx="8" fill="#f9fafb" stroke="#e5e7eb" stroke-width="0.5"/>
+    <text class="bt" x="70" y="152">浏览器</text>
+    <text class="bs" x="70" y="169">Chrome / Edge</text>
+
+    <rect x="56" y="190" width="148" height="46" rx="8" fill="#f9fafb" stroke="#e5e7eb" stroke-width="0.5"/>
+    <text class="bt" x="70" y="208">粘贴磁力链接</text>
+    <text class="bs" x="70" y="225">或从扩展跳转</text>
+
+    <rect x="56" y="246" width="148" height="46" rx="8" fill="#f9fafb" stroke="#e5e7eb" stroke-width="0.5"/>
+    <text class="bt" x="70" y="264">选择文件播放</text>
+    <text class="bs" x="70" y="281">列表点「播放」</text>
+
+    <rect x="56" y="302" width="148" height="46" rx="8" fill="#f9fafb" stroke="#e5e7eb" stroke-width="0.5"/>
+    <text class="bt" x="70" y="320">拖动进度条</text>
+    <text class="bs" x="70" y="337">按需 Range 请求</text>
+
+    <rect x="56" y="358" width="148" height="46" rx="8" fill="#f9fafb" stroke="#e5e7eb" stroke-width="0.5"/>
+    <text class="bt" x="70" y="376">PotPlayer 接力</text>
+    <text class="bs" x="70" y="393">外部播放器</text>
+  </g>
+
+  <g>
+    <rect x="290" y="90" width="340" height="330" rx="14" fill="#ffffff" stroke="#bfdbfe" stroke-width="0.5"/>
+    <text class="h2" x="306" y="116">本机服务进程 · 127.0.0.1:8765</text>
+
+    <rect x="306" y="134" width="308" height="46" rx="8" fill="#eff6ff" stroke="#bfdbfe" stroke-width="0.5"/>
+    <text class="bt" x="320" y="152">静态页面</text>
+    <text class="bs" x="320" y="169">public/index.html · 单文件零依赖</text>
+
+    <rect x="306" y="190" width="308" height="46" rx="8" fill="#eff6ff" stroke="#bfdbfe" stroke-width="0.5"/>
+    <text class="bt" x="320" y="208">REST API</text>
+    <text class="bs" x="320" y="225">/api/add · /api/state · /api/peers</text>
+
+    <rect x="306" y="246" width="308" height="46" rx="8" fill="#eff6ff" stroke="#bfdbfe" stroke-width="0.5"/>
+    <text class="bt" x="320" y="264">HTTP Range 流</text>
+    <text class="bs" x="320" y="281">/stream/:index · 按需读取分片</text>
+
+    <rect x="306" y="302" width="308" height="46" rx="8" fill="#eff6ff" stroke="#bfdbfe" stroke-width="0.5"/>
+    <text class="bt" x="320" y="320">WebTorrent 引擎</text>
+    <text class="bs" x="320" y="337">TCP/UDP · DHT · Tracker · LSD</text>
+
+    <rect x="306" y="358" width="308" height="46" rx="8" fill="#eff6ff" stroke="#bfdbfe" stroke-width="0.5"/>
+    <text class="bt" x="320" y="376">元数据四级回退</text>
+    <text class="bs" x="320" y="393">缓存 → 客户端 → 缓存站 → DHT</text>
+  </g>
+
+  <g>
+    <rect x="700" y="90" width="260" height="330" rx="14" fill="#ffffff" stroke="#a7f3d0" stroke-width="0.5"/>
+    <text class="h2" x="716" y="116">BT 网络</text>
+
+    <rect x="716" y="134" width="228" height="46" rx="8" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="0.5"/>
+    <text class="bt" x="730" y="152">Tracker</text>
+    <text class="bs" x="730" y="169">24 个公共 Tracker</text>
+
+    <rect x="716" y="190" width="228" height="46" rx="8" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="0.5"/>
+    <text class="bt" x="730" y="208">DHT</text>
+    <text class="bs" x="730" y="225">6 个引导节点 · 自动扩展</text>
+
+    <rect x="716" y="246" width="228" height="46" rx="8" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="0.5"/>
+    <text class="bt" x="730" y="264">Peer 节点</text>
+    <text class="bs" x="730" y="281">标准 BT 数据传输</text>
+
+    <rect x="716" y="302" width="228" height="46" rx="8" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="0.5"/>
+    <text class="bt" x="730" y="320">种子缓存站</text>
+    <text class="bs" x="730" y="337">itorrents / btcache</text>
+
+    <rect x="716" y="358" width="228" height="46" rx="8" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="0.5"/>
+    <text class="bt" x="730" y="376">本地 BT 客户端缓存</text>
+    <text class="bs" x="730" y="393">qBittorrent / uTorrent</text>
+  </g>
+
+  <line x1="224" y1="250" x2="286" y2="250" stroke="#94a3b8" stroke-width="1.5" fill="none" marker-start="url(#arrowhead)" marker-end="url(#arrowhead)"/>
+  <text class="lb" x="255" y="238" text-anchor="middle">HTTP</text>
+
+  <line x1="634" y1="250" x2="696" y2="250" stroke="#34d399" stroke-width="1.5" fill="none" marker-start="url(#arrowhead)" marker-end="url(#arrowhead)"/>
+  <text class="lb" x="665" y="238" text-anchor="middle">BT</text>
+
+  <path d="M460 420 L460 456" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 3" fill="none" marker-end="url(#arrowhead)"/>
+
+  <g>
+    <rect x="40" y="460" width="920" height="150" rx="14" fill="#ffffff" stroke="#e5e7eb" stroke-width="0.5"/>
+    <text class="h2" x="56" y="486">运行期产物与外部依赖</text>
+
+    <rect x="56" y="502" width="288" height="90" rx="8" fill="#eff6ff" stroke="#bfdbfe" stroke-width="0.5"/>
+    <text class="bt" x="70" y="524">数据落盘 · data/</text>
+    <text class="mn" x="70" y="544">torrents/*.torrent — 种子缓存</text>
+    <text class="bs" x="70" y="562">下载内容 — 只拉正在播放的分片</text>
+    <text class="bs" x="70" y="579">potplayer-path.json — 播放器配置</text>
+
+    <rect x="360" y="502" width="288" height="90" rx="8" fill="#f9fafb" stroke="#e5e7eb" stroke-width="0.5"/>
+    <text class="bt" x="374" y="524">启动器 · magnet-player.exe</text>
+    <text class="bs" x="374" y="544">WinForms 控制面板：运行 / 停止 / 重启</text>
+    <text class="bs" x="374" y="562">内嵌压缩 SEA 服务，解压到临时目录</text>
+    <text class="bs" x="374" y="579">服务就绪后自动打开浏览器</text>
+
+    <rect x="664" y="502" width="280" height="90" rx="8" fill="#fff7ed" stroke="#fed7aa" stroke-width="0.5"/>
+    <text class="bt" x="678" y="524">外部播放器 · PotPlayer</text>
+    <text class="bs" x="678" y="544">浏览器解不了的编码由它接力</text>
+    <text class="bs" x="678" y="562">HEVC / DTS / MKV / AVI / FLAC</text>
+    <text class="bs" x="678" y="579">路径在页面内指定，持久化保存</text>
+  </g>
+</svg>

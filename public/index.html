@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>磁力网页播放器</title>
+<style>
+  :root { color-scheme: light; --bg:#f6f7f9; --card:#fff; --line:#e5e7eb; --text:#1f2329; --muted:#6b7280; --accent:#2563eb; --accent-soft:#eff6ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif; }
+  .wrap { max-width:960px; margin:0 auto; padding:28px 20px 60px; }
+  header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:20px; }
+  h1 { margin:0; font-size:22px; letter-spacing:-.2px; }
+  header small { color:var(--muted); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-bottom:16px; }
+  label { display:block; font-weight:600; margin-bottom:8px; }
+  .row { display:flex; gap:10px; }
+  input[type=text] { flex:1; min-width:0; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:13px/1.4 ui-monospace,Consolas,monospace; background:#fafafa; }
+  input[type=text]:focus { outline:2px solid var(--accent-soft); border-color:var(--accent); background:#fff; }
+  button { border:0; border-radius:8px; padding:10px 18px; font:600 14px/1 inherit; cursor:pointer; white-space:nowrap; }
+  .primary { background:var(--accent); color:#fff; }
+  .primary:hover { background:#1d4ed8; }
+  .ghost { background:#f3f4f6; color:var(--text); }
+  .ghost:hover { background:#e5e7eb; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .status { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; color:var(--muted); font-size:13px; }
+  .status .name { color:var(--text); font-weight:600; font-size:15px; flex-basis:100%; word-break:break-all; }
+  .bar { height:6px; background:#eef0f3; border-radius:99px; overflow:hidden; margin:12px 0 10px; }
+  .bar > i { display:block; height:100%; width:0; background:var(--accent); transition:width .3s; }
+  .msg { padding:10px 12px; border-radius:8px; background:var(--accent-soft); color:#1e40af; margin-top:10px; }
+  .msg.err { background:#fef2f2; color:#b91c1c; }
+  .hidden { display:none !important; }
+  .file { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; margin-bottom:8px; }
+  .file:hover { border-color:#cbd5e1; }
+  .tag { font-size:11px; font-weight:700; padding:2px 7px; border-radius:5px; background:#f1f5f9; color:#475569; flex:none; }
+  .tag.video { background:#dbeafe; color:#1d4ed8; }
+  .tag.audio { background:#dcfce7; color:#15803d; }
+  .tag.subtitle { background:#fef3c7; color:#b45309; }
+  .fname { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .fsize { color:var(--muted); font-size:12px; flex:none; }
+  .file button { padding:6px 12px; font-size:12px; }
+  .player { width:100%; max-height:62vh; background:#000; border-radius:8px; display:block; }
+  audio.player { background:var(--bg); max-height:none; }
+  .hint { color:var(--muted); font-size:12px; margin:8px 0 0; }
+  .empty { color:var(--muted); text-align:center; padding:24px 0; }
+  .overlay { position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .overlay-backdrop { position:absolute; inset:0; background:rgba(15,23,42,.55); }
+  .modal { position:relative; width:min(880px, 100%); max-height:92vh; overflow:auto; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; box-shadow:0 20px 60px rgba(15,23,42,.35); }
+  .modal-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+  .modal-head .title { font-weight:600; word-break:break-all; min-width:0; }
+  .modal-head button { flex:none; padding:6px 12px; font-size:13px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>磁力网页播放器</h1>
+    <small>本机运行 · 边下边播 · 可选文件</small>
+  </header>
+
+  <div class="card">
+    <label for="magnet">粘贴磁力链接</label>
+    <div class="row">
+      <input id="magnet" type="text" placeholder="magnet:?xt=urn:btih:..." spellcheck="false">
+      <button id="load" class="primary">加载种子</button>
+      <button id="remove" class="ghost">清空任务</button>
+    </div>
+    <div id="notice" class="msg hidden"></div>
+  </div>
+
+  <div id="infoCard" class="card hidden">
+    <div class="status">
+      <div id="torrentName" class="name"></div>
+      <span id="progText">0%</span>
+      <span id="speedText">↓ 0 / ↑ 0</span>
+      <span id="peerText">0 个节点</span>
+    </div>
+    <div class="bar"><i id="progBar"></i></div>
+  </div>
+
+  <div id="listCard" class="card hidden">
+    <label>种子内的文件（点击播放，只下载正在播放的内容）</label>
+    <div id="fileList"></div>
+    <p class="hint">MP4 / WebM 浏览器兼容性最好；MKV / AVI 等封装或 HEVC / DTS 编码可能无法在浏览器解码。压缩分卷（RAR/ZIP）需完整下载后解压才能播放。</p>
+  </div>
+
+  <div id="playerOverlay" class="overlay hidden">
+    <div class="overlay-backdrop" id="overlayBackdrop"></div>
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div id="playerTitle" class="title"></div>
+        <button id="closePlayer" class="ghost" title="关闭播放器（Esc）">✕ 关闭</button>
+      </div>
+      <video id="video" class="player" controls playsinline></video>
+      <audio id="audio" class="player" controls></audio>
+      <p class="hint">拖动进度条时播放器会向本机请求对应位置的数据，首次跳转需等待几秒缓冲。按 Esc 或点黑色背景可关闭。</p>
+    </div>
+  </div>
+
+  <div id="potOverlay" class="overlay hidden">
+    <div class="overlay-backdrop" id="potBackdrop"></div>
+    <div class="modal" role="dialog" aria-modal="true" style="max-width:560px;">
+      <div class="modal-head">
+        <div class="title">未找到 PotPlayer 播放器</div>
+        <button id="potClose" class="ghost" title="关闭（Esc）">✕ 关闭</button>
+      </div>
+      <p style="margin:0 0 14px">本机尚未安装 PotPlayer，或没能自动找到它的安装位置。请先 <a href="https://potplayer.tv/" target="_blank" rel="noopener">下载安装 PotPlayer</a>，然后在下方选择或粘贴 <code>PotPlayer.exe</code> 的完整路径；指定后无需重启服务即可直接播放。</p>
+      <label for="potPath">PotPlayer.exe 完整路径</label>
+      <div class="row">
+        <input id="potPath" type="text" placeholder="C:\Program Files\DAUM\PotPlayer\PotPlayerMini64.exe" spellcheck="false">
+        <button id="potBrowse" class="ghost">浏览文件…</button>
+      </div>
+      <input id="potFilePicker" type="file" accept=".exe" class="hidden">
+      <p class="hint">出于浏览器安全限制，选择文件后可能无法直接获得完整路径，程序会在常见安装目录中自动匹配；也可从资源管理器地址栏复制完整路径粘贴到上方。</p>
+      <div id="potMsg" class="msg hidden"></div>
+      <div class="row" style="justify-content:flex-end;margin-top:14px;">
+        <button id="potCancel" class="ghost">取消</button>
+        <button id="potSave" class="primary">保存并播放</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="font-size:12px;color:var(--muted);">
+    本服务仅监听 127.0.0.1，不对外网开放。BT 传输基于 P2P，会向 Tracker / DHT 暴露 IP 并默认上传做种；请仅播放你有权访问的内容，并按需在任务结束后点「清空任务」。
+    <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line);text-align:center;">作者：ﺴﻬ漫度ৢ時光ﺴ 联系Q群:1147689415</div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id)
+const notice = $('notice')
+let currentKind = null
+let autoPlayed = false
+
+function showNotice (text, isError) {
+  notice.textContent = text
+  notice.className = 'msg' + (isError ? ' err' : '')
+}
+function hideNotice () { notice.className = 'msg hidden' }
+
+function humanSize (n) {
+  if (!n) return '0 B'
+  const u = ['B', 'KB', 'MB', 'GB', 'TB']
+  const i = Math.min(Math.floor(Math.log(n) / Math.log(1024)), u.length - 1)
+  return (n / Math.pow(1024, i)).toFixed(i ? 1 : 0) + ' ' + u[i]
+}
+function humanSpeed (n) { return humanSize(n) + '/s' }
+function labelOf (kind) {
+  return { video: '视频', audio: '音频', subtitle: '字幕', other: '其他' }[kind] || '其他'
+}
+
+function render (s) {
+  $('load').disabled = s.status === 'loading-metadata'
+  hideNotice()
+
+  if (s.status === 'loading-metadata') {
+    showNotice('正在通过 DHT / Tracker 获取种子文件列表，冷门种子可能需要几十秒……', false)
+    $('infoCard').classList.add('hidden')
+    $('listCard').classList.add('hidden')
+    return
+  }
+  if (s.status === 'error') {
+    showNotice(s.error || '加载失败', true)
+    $('infoCard').classList.add('hidden')
+    $('listCard').classList.add('hidden')
+    return
+  }
+  if (s.status !== 'ready') {
+    $('infoCard').classList.add('hidden')
+    $('listCard').classList.add('hidden')
+    return
+  }
+
+  $('infoCard').classList.remove('hidden')
+  $('torrentName').textContent = s.name || '(未命名种子)'
+  $('progText').textContent = s.progress.toFixed(1) + '%'
+  $('progBar').style.width = s.progress + '%'
+  $('speedText').textContent = '↓ ' + humanSpeed(s.downloadSpeed) + '  /  ↑ ' + humanSpeed(s.uploadSpeed)
+  $('peerText').textContent = s.numPeers + ' 个节点'
+
+  const playable = s.files.filter(f => f.kind === 'video' || f.kind === 'audio')
+  $('listCard').classList.remove('hidden')
+  const list = $('fileList')
+  list.innerHTML = ''
+  if (!playable.length) {
+    list.innerHTML = '<div class="empty">没有找到可播放的视频或音频文件</div>'
+    return
+  }
+  for (const f of playable) {
+    const row = document.createElement('div')
+    row.className = 'file'
+    row.innerHTML = `<span class="tag ${f.kind}">${labelOf(f.kind)}</span>
+      <span class="fname" title="${f.path.replace(/"/g, '&quot;')}">${f.path.replace(/</g, '&lt;')}</span>
+      <span class="fsize">${humanSize(f.length)} · ${f.progress.toFixed(0)}%</span>
+      <button class="primary">播放</button>
+      <button title="用 PotPlayer 打开本地已下载的文件（支持 HEVC 等浏览器不支持的编码）">PotPlayer</button>`
+    const btns = row.querySelectorAll('button')
+    btns[0].onclick = () => play(f)
+    btns[1].onclick = () => openWithPot(f.index)
+    list.appendChild(row)
+  }
+  if (!autoPlayed && new URLSearchParams(location.search).get('autoplay') === '1') {
+    autoPlayed = true
+    play(playable[0])
+  }
+}
+
+function play (f) {
+  const src = '/stream/' + f.index
+  const isVideo = f.kind === 'video'
+  currentKind = f.kind
+  $('playerOverlay').classList.remove('hidden')
+  $('playerTitle').textContent = '正在播放：' + f.name
+  $('video').classList.toggle('hidden', !isVideo)
+  $('audio').classList.toggle('hidden', isVideo)
+  const el = isVideo ? $('video') : $('audio')
+  el.pause()
+  el.src = src
+  el.load()
+  el.play().catch(() => {})
+}
+
+function closePlayer () {
+  $('video').pause(); $('audio').pause()
+  $('video').removeAttribute('src'); $('video').load()
+  $('audio').removeAttribute('src'); $('audio').load()
+  $('playerOverlay').classList.add('hidden')
+}
+
+let pendingPotFileId = null
+
+function showPotMsg (text, isError) {
+  const el = $('potMsg')
+  el.textContent = text
+  el.className = 'msg' + (isError ? ' err' : '')
+}
+function showPotDialog (fileId) {
+  pendingPotFileId = fileId
+  $('potMsg').className = 'msg hidden'
+  $('potOverlay').classList.remove('hidden')
+  $('potPath').focus()
+}
+function closePotDialog () {
+  pendingPotFileId = null
+  $('potOverlay').classList.add('hidden')
+}
+async function openWithPot (fileId) {
+  try {
+    const r = await fetch('/api/openpot?fileId=' + fileId, { method: 'POST' })
+    const j = await r.json().catch(() => ({}))
+    if (r.ok) return
+    if (j.code === 'POTPLAYER_NOT_FOUND') return showPotDialog(fileId)
+    alert(j.error || '启动失败')
+  } catch (e) {
+    alert('请求失败：' + e.message)
+  }
+}
+$('potClose').onclick = closePotDialog
+$('potCancel').onclick = closePotDialog
+$('potBackdrop').onclick = closePotDialog
+$('potBrowse').onclick = () => $('potFilePicker').click()
+$('potFilePicker').onchange = async () => {
+  const f = $('potFilePicker').files[0]
+  $('potFilePicker').value = ''
+  if (!f) return
+  if (f.path) {
+    $('potPath').value = f.path
+    return
+  }
+  // 现代浏览器不提供完整路径：按文件名在常见安装目录中反查
+  try {
+    const r = await fetch('/api/potplayer/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: f.name }) })
+    const j = await r.json().catch(() => ({}))
+    if (j.matches && j.matches.length) {
+      $('potPath').value = j.matches[0]
+      showPotMsg('已匹配到：' + j.matches[0] + (j.matches.length > 1 ? '（共 ' + j.matches.length + ' 处，可手动修改）' : ''), false)
+    } else {
+      $('potPath').value = f.name
+      showPotMsg('未能在常见目录自动定位该文件，请补全其完整路径后保存。', true)
+    }
+  } catch (e) {
+    showPotMsg('匹配失败：' + e.message, true)
+  }
+}
+$('potSave').onclick = async () => {
+  const p = $('potPath').value.trim()
+  if (!p) return showPotMsg('请先选择或粘贴 PotPlayer.exe 的完整路径', true)
+  $('potSave').disabled = true
+  try {
+    const r = await fetch('/api/potplayer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: p }) })
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok) return showPotMsg(j.error || '保存失败', true)
+    const retryId = pendingPotFileId
+    closePotDialog()
+    if (retryId !== null) await openWithPot(retryId)
+  } catch (e) {
+    showPotMsg('请求失败：' + e.message, true)
+  } finally {
+    $('potSave').disabled = false
+  }
+}
+$('potPath').addEventListener('keydown', e => { if (e.key === 'Enter') $('potSave').click() })
+$('closePlayer').onclick = closePlayer
+$('overlayBackdrop').onclick = closePlayer
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return
+  if (!$('potOverlay').classList.contains('hidden')) closePotDialog()
+  else if (!$('playerOverlay').classList.contains('hidden')) closePlayer()
+})
+
+async function poll () {
+  try {
+    const r = await fetch('/api/state')
+    const s = await r.json()
+    render(s)
+  } catch (e) {
+    showNotice('无法连接本机服务，请确认 server.js 仍在运行', true)
+  }
+}
+
+function magnetFromUrl () {
+  const raw = location.search.replace(/^\?/, '')
+  if (!raw) return ''
+  // 先按原始串拼接：兼容未编码的磁力链接（其中的 & 会被 URL 当作普通参数分隔符）
+  const m = /(?:^|&)magnet_url=([^#]*)/i.exec(raw)
+  if (m) {
+    const parts = m[1].split('&')
+    let magnet = parts[0]
+    for (let i = 1; i < parts.length; i++) {
+      if (!/^(xt|dn|tr|xs|as|ws|kt|dht|x\.pe|mt)=/i.test(parts[i])) break
+      magnet += '&' + parts[i]
+    }
+    try { magnet = decodeURIComponent(magnet) } catch {}
+    if (/^magnet:\?/i.test(magnet.trim())) return magnet.trim()
+  }
+  // 再回退到标准参数解析（支持 magnet_url / magnet，值可 URL 编码）
+  for (const v of new URLSearchParams(location.search).getAll('magnet_url').concat(new URLSearchParams(location.search).getAll('magnet'))) {
+    if (v && /^magnet:\?/i.test(v.trim())) return v.trim()
+  }
+  return ''
+}
+
+async function loadMagnet (magnet) {
+  magnet = String(magnet || '').trim()
+  if (!magnet) return showNotice('请先粘贴磁力链接', true)
+  $('load').disabled = true
+  showNotice('正在提交任务……', false)
+  try {
+    const r = await fetch('/api/add', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ magnet }) })
+    const s = await r.json()
+    render(s)
+  } catch (e) {
+    showNotice('请求失败：' + e.message, true)
+    $('load').disabled = false
+  }
+}
+
+$('load').onclick = () => loadMagnet($('magnet').value)
+$('magnet').addEventListener('keydown', e => { if (e.key === 'Enter') $('load').click() })
+$('remove').onclick = async () => {
+  closePlayer()
+  await fetch('/api/remove', { method: 'POST' })
+  $('magnet').value = ''
+  hideNotice()
+  poll()
+}
+
+const urlMagnet = magnetFromUrl()
+if (urlMagnet) {
+  $('magnet').value = urlMagnet
+  loadMagnet(urlMagnet)
+} else {
+  poll()
+}
+setInterval(poll, 1500)
+</script>
+</body>
+</html>

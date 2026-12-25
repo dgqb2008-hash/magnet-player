@@ -1,0 +1,21 @@
+{
+  "name": "magnet-web-player",
+  "version": "1.0.0",
+  "description": "Local Web player for magnet links (BitTorrent over TCP/UDP, HTTP Range streaming)",
+  "type": "module",
+  "main": "server.js",
+  "bin": "server.js",
+  "scripts": {
+    "postinstall": "node scripts/install-stub.cjs",
+    "start": "node server.js",
+    "build:html": "node scripts/embed-html.mjs",
+    "build:exe": "node launcher/build.js"
+  },
+  "dependencies": {
+    "parse-torrent": "^11.0.17",
+    "webtorrent": "3.0.21"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
